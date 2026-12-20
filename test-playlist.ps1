@@ -27,6 +27,25 @@
         $cover=[Windows.Media.Imaging.PngBitmapDecoder]::new($ms,[Windows.Media.Imaging.BitmapCreateOptions]::None,[Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
         if($cover.Frames[0].PixelWidth -ne 128 -or $cover.Frames[0].PixelHeight -ne 128 -or $png.Length -gt 16000){throw 'Playlist cover size is wrong.'}
     }finally{$ms.Dispose()}
+    $exports=@(Get-StarPlaylistExports $items $all '9.0–10.0 ★')
+    if(($exports.FileName -join ',') -cne 'PPv3-9.0-10.0-uncleared.bplist,PPv3-9.0-10.0-cleared.bplist'){throw 'Both categories need distinct default filenames.'}
+    if($exports[0].Playlist.Skipped -ne 1 -or $exports[1].Playlist.Skipped -ne 0){throw 'Skipped charts must be counted in their own category.'}
+    $expected=@('1a,2b','3c,1a')
+    $expectedDifficulties=@('Expert,Hard','Normal,ExpertPlus')
+    for($i=0;$i -lt $exports.Count;$i++){
+        $path=Join-Path $Dir $exports[$i].FileName
+        Write-StarPlaylist $path $exports[$i].Playlist
+        $list=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($path,[Text.Encoding]::UTF8))
+        if(($list.songs.key -join ',') -cne $expected[$i] -or (($list.songs | ForEach-Object {$_.difficulties.name}) -join ',') -cne $expectedDifficulties[$i]){throw 'Split export leaked a chart, lost a chart, or changed order.'}
+        if($list.playlistTitle -notlike "*$($exports[$i].Label)" -or !$list.image.StartsWith($prefix)){throw 'Split export title or cover is wrong.'}
+    }
+    $only=@(Get-StarPlaylistExports $items @{Cleared=$true} '9.0–10.0 ★')
+    if($only.Count -ne 1 -or $only[0].FileName -cne 'PPv3-9.0-10.0-cleared.bplist'){throw 'One checked category must export one file.'}
+    $none=@(Get-StarPlaylistExports $items @{} '9.0–10.0 ★')
+    if($none.Count){throw 'Unchecked categories must not export.'}
+    $empty=@(Get-StarPlaylistExports @($items | Where-Object IsClear) $all '9.0–10.0 ★')
+    if($empty.Count -ne 2 -or $empty[0].Playlist.Value -or !$empty[1].Playlist.Value){throw 'An empty selected category must not create a file.'}
+    'Split playlist export: PASS'
     if((Get-BsrCommand '4aBE') -cne '!bsr 4abe' -or (Get-BsrCommand 'https://beatsaver.com/maps/1')){throw 'BSR command is wrong.'}
     "Playlist format/order/cover: PASS ($($png.Length) B)"
 }

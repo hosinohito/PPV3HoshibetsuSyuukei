@@ -85,6 +85,21 @@ function New-StarPlaylist($Items,$Options,[string]$Band) {
     }
     return [pscustomobject]@{Value=$value;SongCount=$songs.Count;ChartCount=$seen.Count;Skipped=$skipped}
 }
+function Get-StarPlaylistExports($Items,$Options,[string]$Band) {
+    $id=($Band -replace '[^0-9.]+','-').Trim('-')
+    foreach($category in @(
+        @{Key='Uncleared';Label='未クリア';Suffix='uncleared';Description='未クリア譜面を星の低い順に並べたリストです。'},
+        @{Key='Cleared';Label='クリア済み';Suffix='cleared';Description='クリア済み譜面を精度の低い順に並べたリストです。'}
+    )){
+        if(!$Options[$category.Key]){continue}
+        $playlist=New-StarPlaylist $Items @{$category.Key=$true} $Band
+        if($playlist.Value){
+            $playlist.Value.playlistTitle="PPv3 $Band $($category.Label)"
+            $playlist.Value.playlistDescription=$category.Description
+        }
+        [pscustomobject]@{Label=$category.Label;FileName="PPv3-$id-$($category.Suffix).bplist";Playlist=$playlist}
+    }
+}
 function Write-StarPlaylist([string]$Path,$Playlist) {
     if([IO.Path]::GetExtension($Path) -ine '.bplist' -or !$Playlist.Value){throw 'プレイリストの形式か保存先が正しくありません。'}
     [IO.File]::WriteAllText($Path,(ConvertTo-Json -InputObject $Playlist.Value -Depth 8 -Compress),[Text.UTF8Encoding]::new($false))

@@ -120,19 +120,33 @@ function Save-PlaylistOptionsUi($Window) {
 function Export-BandPlaylist($Window) {
     if(!$Window -or !$Window.Tag){return}
     $info=$Window.FindName('Info')
+    $messages=[Collections.Generic.List[string]]::new()
     try{
-        $playlist=New-StarPlaylist $Window.FindName('Charts').ItemsSource (Get-PlaylistOptionsUi $Window) ([string]$Window.Tag)
-        if(!$playlist.Value){$info.Text='書き出せる譜面がありません。';return}
-        $file=[Microsoft.Win32.SaveFileDialog]::new()
-        $file.Filter='Beat Saber プレイリスト (*.bplist)|*.bplist';$file.DefaultExt='.bplist';$file.AddExtension=$true
-        $file.OverwritePrompt=$true
-        $id=(([string]$Window.Tag -replace '[^0-9.]+','-').Trim('-'))
-        $file.FileName="PPv3-$id.bplist"
-        if($file.ShowDialog($Window) -ne $true){return}
-        Write-StarPlaylist $file.FileName $playlist
-        $info.Text=('{0}曲／{1}譜面を書き出しました。' -f $playlist.SongCount,$playlist.ChartCount)
-        if($playlist.Skipped){$info.Text+=('{0}譜面は識別情報が不足しているため除外しました。' -f $playlist.Skipped)}
-    }catch{$info.Text='書き出せませんでした：'+$_.Exception.Message}
+        $exports=@(Get-StarPlaylistExports $Window.FindName('Charts').ItemsSource (Get-PlaylistOptionsUi $Window) ([string]$Window.Tag))
+        $pending=[Collections.Generic.List[object]]::new()
+        foreach($export in $exports){
+            if(!$export.Playlist.Value){$messages.Add("$($export.Label)：書き出せる譜面がありません。");continue}
+            $file=[Microsoft.Win32.SaveFileDialog]::new()
+            $file.Title="$($export.Label) プレイリストの保存"
+            $file.Filter='Beat Saber プレイリスト (*.bplist)|*.bplist';$file.DefaultExt='.bplist';$file.AddExtension=$true
+            $file.OverwritePrompt=$true
+            $file.FileName=$export.FileName
+            if($file.ShowDialog($Window) -ne $true){return}
+            $path=[IO.Path]::GetFullPath($file.FileName)
+            if($pending.Path -contains $path){throw '同じファイル名には保存できません。区分ごとに別のファイル名を選んでください。'}
+            if([IO.Path]::GetExtension($path) -ine '.bplist'){throw 'ファイル名の拡張子は .bplist にしてください。'}
+            $pending.Add([pscustomobject]@{Path=$path;Export=$export})
+        }
+        foreach($save in $pending){
+            $export=$save.Export
+            $playlist=$export.Playlist
+            Write-StarPlaylist $save.Path $playlist
+            $line=('{0}：{1}曲／{2}譜面を書き出しました。' -f $export.Label,$playlist.SongCount,$playlist.ChartCount)
+            if($playlist.Skipped){$line+=('{0}譜面は識別情報が不足しているため除外しました。' -f $playlist.Skipped)}
+            $messages.Add($line)
+        }
+    }catch{$messages.Add('書き出せませんでした：'+$_.Exception.Message)}
+    $info.Text=$messages -join [Environment]::NewLine
 }
 function Update-BandDetailWindow {
     $d=$script:bandDetailWindow

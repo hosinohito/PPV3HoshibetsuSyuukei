@@ -250,7 +250,7 @@ if($Smoke){
         $window.Close()
         'Offline WPF smoke: PASS'
     }finally{
-        foreach($n in 'ranked.json','scores-42.json','last-player.json','playlist-options.json','test-export.bplist'){$p=Join-Path $dataDir $n;if([IO.File]::Exists($p)){Remove-Item -LiteralPath $p}}
+        foreach($n in 'ranked.json','scores-42.json','last-player.json','playlist-options.json','test-export.bplist','PPv3-9.0-10.0-uncleared.bplist','PPv3-9.0-10.0-cleared.bplist'){$p=Join-Path $dataDir $n;if([IO.File]::Exists($p)){Remove-Item -LiteralPath $p}}
         if([IO.Directory]::Exists($dataDir)){[IO.Directory]::Delete($dataDir,$false)}
     }
     return
