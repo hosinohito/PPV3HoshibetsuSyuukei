@@ -13,6 +13,8 @@ if($LiveId){
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 . (Join-Path $base 'Playlist.ps1')
 . (Join-Path $base 'BandDetails.ps1')
+. (Join-Path $base 'StarComparison.ps1')
+. (Join-Path $base 'ComparisonWindow.ps1')
 [xml]$layout=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="ScoreSaber PPv3 · 星別集計" Width="1130" Height="690" MinWidth="930" MinHeight="450"
@@ -37,6 +39,7 @@ Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
     <Button x:Name="Go" Content="集計" Width="96" Height="33" IsDefault="True" ToolTip="保存済みの元データを集計（通信なし）"/>
     <Button x:Name="Fetch" Content="取得" Width="96" Height="33" Margin="8,0,0,0" ToolTip="初回は全件、次回から可能なら差分のみ"/>
     <Button x:Name="Full" Content="全件再取得" Width="115" Height="33" Margin="8,0,0,0" ToolTip="譜面一覧とこのIDのスコアをすべて取り直す"/>
+    <Button x:Name="OpenComparison" Content="2.9 / v3 比較" Width="140" Height="33" Margin="8,0,0,0" ToolTip="従来のPPv2.9とPPv3の星上昇幅ランキングを表示"/>
     <ToggleButton x:Name="ZeroFail" Content="0 PPをフェイル扱い" Width="158" Height="33" Margin="16,0,0,0" IsChecked="False" ToolTip="オンにすると、0 PPのCLEARを失敗記録に振り替えます。"/>
    </StackPanel>
   </Grid>
@@ -158,6 +161,7 @@ $fetch.Add_Click({
     Start-UiJob 'fetch'
 })
 $full.Add_Click({Start-UiJob 'full'})
+$window.FindName('OpenComparison').Add_Click({if($Smoke){[void](Open-ComparisonWindow -SmokeOnly)}else{Open-ComparisonWindow}})
 $window.Add_Closed({$timer.Stop();$progress.Cancel=$true})
 function Restore-PlayerInput {
     $inputBox.Text=Read-LastPlayerId $dataDir
@@ -165,6 +169,7 @@ function Restore-PlayerInput {
 if($Smoke){
     & (Join-Path $base 'test.ps1')
     . (Join-Path $base 'test-playlist.ps1')
+    . (Join-Path $base 'test-comparison.ps1')
 
     $dataDir=Join-Path $base ('.test-'+[guid]::NewGuid().ToString('N'))
     try{
@@ -247,10 +252,12 @@ if($Smoke){
         if([object]::ReferenceEquals($again,$reopened) -or $reopened.FindName('Charts').ItemsSource[0].Pp -ne 900){throw 'Reopen failed.'}
         if($reopened.FindName('ExportUncleared').IsChecked -or !$reopened.FindName('ExportCleared').IsChecked){throw 'Export filters did not restore on reopen.'}
         $reopened.Close()
+        Test-ComparisonIntegration $dataDir
+        Test-ComparisonWindow $dataDir
         $window.Close()
         'Offline WPF smoke: PASS'
     }finally{
-        foreach($n in 'ranked.json','scores-42.json','last-player.json','playlist-options.json','test-export.bplist','PPv3-9.0-10.0-uncleared.bplist','PPv3-9.0-10.0-cleared.bplist'){$p=Join-Path $dataDir $n;if([IO.File]::Exists($p)){Remove-Item -LiteralPath $p}}
+        foreach($n in 'ranked.json','ranked-v29.json','comparison-test.bplist','scores-42.json','last-player.json','playlist-options.json','test-export.bplist','PPv3-9.0-10.0-uncleared.bplist','PPv3-9.0-10.0-cleared.bplist'){$p=Join-Path $dataDir $n;if([IO.File]::Exists($p)){Remove-Item -LiteralPath $p}}
         if([IO.Directory]::Exists($dataDir)){[IO.Directory]::Delete($dataDir,$false)}
     }
     return

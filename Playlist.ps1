@@ -49,6 +49,11 @@ function Get-StarCover([string]$Label) {
 }
 function New-StarPlaylist($Items,$Options,[string]$Band) {
     $rows=@(Get-PlaylistSelection $Items $Options)
+    $label=($Band -replace '[^0-9.\-–〜～]','')
+    if(!$label){$label='PPv3'}
+    New-OrderedChartPlaylist $rows "PPv3 $Band" '未クリアは星の昇順、クリア済みは精度の昇順。' $label
+}
+function New-OrderedChartPlaylist($rows,[string]$Title,[string]$Description,[string]$CoverLabel) {
     $byHash=@{}
     $songs=[Collections.Generic.List[object]]::new()
     $seen=@{}
@@ -72,15 +77,12 @@ function New-StarPlaylist($Items,$Options,[string]$Band) {
         }
         $byHash[$hash]['difficulties'].Add([ordered]@{characteristic=$mode;name=$difficulty})
     }
-    $label=($Band -replace '[^0-9.\-–〜～]','')
-    if(!$label){$label='PPv3'}
     $value=$null
     if($songs.Count){
-        $title="PPv3 $Band"
         $value=[ordered]@{
-            playlistTitle=$title;playlistAuthor='PPv3 Stars'
-            playlistDescription='未クリアは星の昇順、クリア済みは精度の昇順。'
-            image=(Get-StarCover $label);songs=$songs.ToArray()
+            playlistTitle=$Title;playlistAuthor='PPv3 Stars'
+            playlistDescription=$Description
+            image=(Get-StarCover $CoverLabel);songs=$songs.ToArray()
         }
     }
     return [pscustomobject]@{Value=$value;SongCount=$songs.Count;ChartCount=$seen.Count;Skipped=$skipped}

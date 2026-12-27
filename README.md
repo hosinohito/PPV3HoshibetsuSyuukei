@@ -16,4 +16,14 @@ Start-PPv3.cmd をダブルクリック。Windows PowerShell 5.1 と Windows 標
 
 PC版Beat Saberは [PlaylistManager](https://github.com/rithik-b/PlaylistManager/blob/master/Guides/GettingStarted.md) を使い、ファイルをゲームの Playlists フォルダーへ入れます。譜面データ本体は .bplist には入っていません。
 
+## PPv2.9 / PPv3 星の上昇幅ランキング
+
+1. メイン画面の「2.9 / v3 比較」を押します。
+2. 「2.9取得」でScoreSaberの従来のDefault Realm（PPv2.9）のランク譜面一覧を取得・保存します。保存場所は data/ranked-v29.json です。
+3. 「v3比較」を押すと、保存済みのPPv2.9とPPv3のランク譜面一覧（data/ranked.json）を通信せずに比較します。PPv3一覧がない場合はメイン画面で「取得」を行ってください。
+4. 両方でランク済みの同一ハッシュ・難易度・モードの譜面について、PPv3の星からPPv2.9の星を引きます。上昇した譜面だけを上昇幅の大きい順に上位100件表示します。
+5. 「プレイリスト作成」で、表示したランキングの .bplist を保存できます。同じ曲に複数の難易度・モードがある場合は一つの曲項目にまとめます。
+
+各Realmの取得日時と比較対象・上昇・表示の譜面数は比較画面に表示されます。「2.9取得」と「v3比較」は個別の操作で、PPv3の保存データには変更を加えません。
+
 公式API: https://scoresaber.com/api/docs/index.html

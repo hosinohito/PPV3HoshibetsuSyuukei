@@ -62,11 +62,11 @@ function Get-ScoreSaberPages([string]$Path,[string]$Label,[hashtable]$Progress) 
     if($all.Count -ne $total){throw '一覧の取得件数が一致しません。再試行してください。'}
     return ,$all.ToArray()
 }
-function Get-RankedMapIndex([object[]]$Rows,[int]$RealmId) {
+function Get-RankedMapIndex([object[]]$Rows,[int]$RealmId,[string]$Label='PPv3') {
     $maps=@{}
     foreach($row in $Rows){
         if([int]$row.realm.realmId -ne $RealmId -or $row.realm.leaderboardStatus -ne 'RANKED' -or $null -eq $row.realm.stars){
-            throw 'PPv3以外の譜面が返されたため、混在を避けて集計を中止しました。'
+            throw "$Label 以外の譜面が返されたため、混在を避けて集計を中止しました。"
         }
         $key=[string]$row.id
         if(!$key -or $maps.ContainsKey($key)){throw 'ランク譜面一覧に重複がありました。再試行してください。'}
@@ -163,7 +163,7 @@ function Get-StarRows([hashtable]$Maps,[hashtable]$Clears,[decimal]$Step,[hashta
 }
 
 function Get-CacheFile([string]$Dir,[string]$Name,[switch]$Create) {
-    if($Name -notmatch '\A(ranked|scores-[0-9]{1,24}|last-player|playlist-options)\.json\z'){throw '保存ファイル名が不正です。'}
+    if($Name -notmatch '\A(ranked|ranked-v29|scores-[0-9]{1,24}|last-player|playlist-options)\.json\z'){throw '保存ファイル名が不正です。'}
     if($Create){[void][IO.Directory]::CreateDirectory($Dir)}
     $d=Get-Item -LiteralPath $Dir -Force -ErrorAction SilentlyContinue
     if($null -eq $d){return (Join-Path $Dir $Name)}
